@@ -59,9 +59,12 @@ def ask(prompt, model=None, temperature=0.0, max_tokens=2000):
 
 def ask_struct(prompt, fields, model=None):
     """Ask for exact fields, for example fields='employer:STRING, gross_pay:DOUBLE'. Returns a dictionary."""
-    ddl = f"STRUCT<result:STRUCT<{fields}>>"
-    sql = (f"SELECT from_json(ai_query('{model or MODEL}', :p, responseFormat => '{ddl}', "
-           f"modelParameters => named_struct('temperature', 0.0D)), '{ddl}').result AS r")
+    # responseFormat needs one wrapped field. ai_query then returns the inner JSON object,
+    # for example {"fee": 35}, so from_json must use the inner schema.
+    wrapped = f"STRUCT<result:STRUCT<{fields}>>"
+    inner = f"STRUCT<{fields}>"
+    sql = (f"SELECT from_json(ai_query('{model or MODEL}', :p, responseFormat => '{wrapped}', "
+           f"modelParameters => named_struct('temperature', 0.0D)), '{inner}') AS r")
     row = spark.sql(sql, args={"p": prompt}).first()["r"]
     return row.asDict(recursive=True) if row else {}
 

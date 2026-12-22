@@ -38,12 +38,14 @@ display(spark.table(f"{DB}.review_summaries").orderBy("id"))
 
 # COMMAND ----------
 
+# responseFormat needs the wrapped schema. The JSON that comes back is the inner object.
 ddl = "STRUCT<result:STRUCT<sentiment:STRING, topic:STRING>>"
+inner = "STRUCT<sentiment:STRING, topic:STRING>"
 display(spark.sql(f"""
-  SELECT id, review, r.result.sentiment, r.result.topic FROM (
+  SELECT id, review, r.sentiment, r.topic FROM (
     SELECT id, review, from_json(ai_query('{MODEL}',
       concat('sentiment is positive, negative or neutral. topic is app, phone, loan, card, fees or other. Review: ', review),
-      responseFormat => '{ddl}'), '{ddl}') AS r
+      responseFormat => '{ddl}'), '{inner}') AS r
     FROM {DB}.reviews) ORDER BY id"""))
 
 # COMMAND ----------

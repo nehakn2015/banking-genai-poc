@@ -20,7 +20,12 @@ def check(name, action):
 
 check("Lab tables", lambda: f"{spark.table(f'{DB}.policies').count()} policies, {spark.table(f'{DB}.loans').count()} loans")
 check("Model from SQL (MODEL)", lambda: ask("Say hello to a student who is preparing for an exam. One short sentence."))
-check("Fixed fields", lambda: ask_struct("The late fee is $35.", "fee:DOUBLE"))
+def fixed_fields():
+    result = ask_struct("The late fee is $35.", "fee:DOUBLE")
+    if result.get("fee") is None:
+        raise ValueError(f"expected a fee field, got {result}")
+    return result
+check("Fixed fields", fixed_fields)
 check("Embeddings (EMBED_MODEL)", lambda: f"{len(embed(['hello'])[0])} numbers")
 check("Search and answer", lambda: rag("What is the late payment fee?"))
 
