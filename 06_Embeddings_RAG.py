@@ -297,6 +297,35 @@ for row in results.result.data_array:
 
 # COMMAND ----------
 
+# DBTITLE 1,The relay: two models and a referee
+# MAGIC %md
+# MAGIC ### The relay: two models and a referee
+# MAGIC
+# MAGIC The endpoint created in this notebook (`banking-vs-endpoint`) is a **Vector Search endpoint** — it hosts `doc_chunks_index` and does similarity lookups. It never runs an LLM. The chat model (`system.ai.gpt-oss-20b`, reached through `ai_query`) is served by Databricks-provided **Model Serving** — we never created (or paid to host) a serving endpoint for it. We would only create a Model Serving endpoint to host *our own* model behind an API.
+# MAGIC
+# MAGIC RAG is a relay where each runner passes to the next:
+# MAGIC
+# MAGIC ```
+# MAGIC 1. Question:          "what help if I can't make repayments?"
+# MAGIC         |
+# MAGIC 2. Embedding model:   question -> query vector            (model call)
+# MAGIC         |
+# MAGIC 3. Vector endpoint:   query vector vs 6 chunk vectors -> top-3 chunks   (just math)
+# MAGIC         |
+# MAGIC 4. LLM (gpt-oss-20b): question + the chunk TEXTS in the prompt -> answer   (model call)
+# MAGIC ```
+# MAGIC
+# MAGIC Two key ideas:
+# MAGIC
+# MAGIC * **The LLM never sees vectors.** Step 3 returns actual text chunks, which get pasted into the prompt as context. Embeddings are only the *retrieval mechanism*.
+# MAGIC * **Two different models do the work**: the embedding model (text -> vector) and the LLM (context + question -> answer). The Vector Search endpoint is the referee in between — not a model runner.
+# MAGIC
+# MAGIC So: embeddings find *what* to tell the LLM, the LLM decides *how* to say it.
+# MAGIC
+# MAGIC > **Exam takeaway:** know which component is which — a Vector Search endpoint serves an index, a Model Serving endpoint serves a model, and in a RAG pipeline the LLM consumes retrieved *text*, not vectors.
+
+# COMMAND ----------
+
 # DBTITLE 1,Define the ask_model helper
 MODEL = "system.ai.gpt-oss-20b"  # replace with a model from your workspace's listing if this one isn't available
 
