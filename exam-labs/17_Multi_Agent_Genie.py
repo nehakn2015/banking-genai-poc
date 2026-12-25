@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # Lab 17: Multi-agent systems and Genie
 # MAGIC
@@ -38,25 +42,34 @@ print("SQL          :", spark.sql(f"SELECT sum(balance) AS s FROM {DB}.loans").f
 
 # COMMAND ----------
 
-dbutils.widgets.text("genie_space_id", "")
+# Create a text widget for the user to paste their Genie space ID
+dbutils.widgets.text("genie_space_id", "01f1fff598841af0b65fcb21a61ea62d")
 SPACE_ID = dbutils.widgets.get("genie_space_id").strip()
 
 def data_agent(question):
+    """Answer a data question using Genie (if configured) or a stand-in LLM SQL generator."""
     if SPACE_ID:
+        # Use the Genie Conversation API to send the question and wait for a response
         msg = w.genie.start_conversation_and_wait(SPACE_ID, question)
+        # Extract any text attachments from the response
         parts = [a.text.content for a in msg.attachments or [] if a.text]
+        # Extract the SQL query if Genie generated one
         sql = next((a.query.query for a in msg.attachments or [] if a.query), None)
     else:
+        # Fallback: ask the LLM to write a SQL query when no Genie space is configured
         parts, sql = [], ask_struct(f"""Write one Databricks SQL SELECT query for the question.
 Table {DB}.loans has the columns loan_id, customer, product, balance, annual_income.
 Question: {question}""", "sql:STRING").get("sql")
     if sql:
+        # Safety check: only allow SELECT/WITH queries to prevent data modification
         if not re.match(r"(?is)^\s*(select|with)\b", sql):
             return "Refused: only SELECT queries may run."
+        # Execute the query and collect up to 20 rows as dictionaries
         rows = [r.asDict() for r in spark.sql(sql.rstrip().rstrip(";")).limit(20).collect()]
         parts += [f"SQL: {sql}", f"Result: {rows}"]
     return "\n".join(parts)
 
+# Show which backend is active and run a sample question
 print("Using", "Genie" if SPACE_ID else "the stand-in")
 print(data_agent("What is the total balance for each product?"))
 

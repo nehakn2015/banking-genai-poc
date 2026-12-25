@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # Setup (every lab runs this for you)
 # MAGIC
@@ -12,7 +16,7 @@ import re, json, time
 import numpy as np
 from databricks.sdk import WorkspaceClient
 
-CATALOG = "workspace"
+CATALOG = "gen_ai_learning"
 SCHEMA = "genai_exam_labs"
 DB = f"{CATALOG}.{SCHEMA}"
 VOLUME = f"/Volumes/{CATALOG}/{SCHEMA}/files"

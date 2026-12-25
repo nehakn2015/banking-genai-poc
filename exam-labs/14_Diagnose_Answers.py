@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # Lab 14: Spotting what is wrong with an answer
 # MAGIC
@@ -12,10 +16,15 @@
 
 # COMMAND ----------
 
+# Each case pairs a question, retrieved context, and LLM answer
 cases = [
+    # A: context is correct, but the answer contradicts it (generation problem)
     {"name": "A", "question": "What is the late fee?", "context": "The late payment fee is $35.", "answer": "The late fee is $50."},
+    # B: wrong context retrieved, answer happens to be correct but unsupported (retrieval problem)
     {"name": "B", "question": "What is the late fee?", "context": "Never share your PIN.", "answer": "The late fee is $35."},
+    # C: correct context and correct answer (fine)
     {"name": "C", "question": "What is the late fee?", "context": "The late payment fee is $35.", "answer": "The late fee is $35."},
+    # D: context covers both parts of the question, but the answer only addresses one (incomplete)
     {"name": "D", "question": "What is the late fee, and when does it apply?", "context": "The late payment fee is $35. It applies after 7 days.", "answer": "The late fee is $35."},
 ]
 for c in cases:
@@ -62,6 +71,12 @@ context = "The late payment fee is $35."
 q = "What is the fee for a replacement card?"
 print("No rule  :", ask(f"Context: {context}\nQuestion: {q}\nGive a fee."))
 print("With rule:", ask(f"Answer only from the context. If it is not there, say \"I don't know\".\nContext: {context}\nQuestion: {q}"))
+
+# NOTE: Both answers essentially say "I don't know" — neither hallucinates a replacement-card fee.
+# Without the rule the model *might* guess or pull from general knowledge, but here
+# the context simply has no replacement-card fee, so both responses decline.
+# The key difference: the rule **guarantees** the model declines;
+# without it, the model *may* decline but could also hallucinate on a different run.
 
 # COMMAND ----------
 

@@ -1,4 +1,8 @@
 # Databricks notebook source
+# /// script
+# [tool.databricks.environment]
+# environment_version = "6"
+# ///
 # MAGIC %md
 # MAGIC # Lab 4: Tools, and the order to use them
 # MAGIC
@@ -20,14 +24,19 @@ def check_eligibility(income, new_amount, existing):
 
 GOOD = {"get_loans": "Look up a customer's existing loans, balances and income by name.",
         "search_policy": "Search bank policy documents for rules, fees and help options.",
-        "none": "Use when no tool is needed, such as a greeting."}
+        "none": "Use when no tool is needed, such as a greeting.",
+        "block_card": "Block a customer's card."
+        }
 BAD = {"get_loans": "Gets data.", "search_policy": "Gets information.", "none": "Other."}
 
 def choose_tool(question, descriptions):
     listing = "\n".join(f"- {k}: {v}" for k, v in descriptions.items())
     return ask_struct(f"Choose one tool for the question.\n{listing}\nQuestion: {question}", "tool:STRING, customer:STRING")
 
-for q in ["What does Ben Cole owe?", "Is there a charge for paying late?", "Good morning!"]:
+def block_card(customer):
+    return ask_struct(f"Block {customer}'s card.", "customer:STRING")
+
+for q in ["What does Ben Cole owe?", "Is there a charge for paying late?", "Good morning!", "Asha lost her card"]:
     print(q, "\n   clear descriptions:", choose_tool(q, GOOD), "\n   poor descriptions :", choose_tool(q, BAD))
 
 # COMMAND ----------
